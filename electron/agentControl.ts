@@ -19,8 +19,12 @@ export function startAgentControlServer(deps: AgentControlDeps): http.Server {
 		const url = req.url || "/";
 		const method = req.method || "GET";
 		const sendJson = (code: number, data: unknown) => {
-			res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
-			res.end(JSON.stringify(data));
+			const payload = JSON.stringify(data);
+			res.writeHead(code, {
+				"Content-Type": "application/json; charset=utf-8",
+				"Content-Length": String(Buffer.byteLength(payload)),
+			});
+			res.end(payload);
 		};
 
 		try {
