@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useRecorderCaptureSetup } from "./useRecorderCaptureSetup";
 import { useRecorderClock } from "./useRecorderClock";
 import { useRecorderControls } from "./useRecorderControls";
@@ -74,6 +75,13 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	useRecorderSubscriptions({ ...context, ...stop });
 	const startup = useRecorderStartup(context);
 	const controls = useRecorderControls({ ...context, ...stop, ...startup });
+	useEffect(() => {
+		return window.electronAPI?.onAgentStartRecording?.(() => {
+			if (!context.recording) {
+				void controls.toggleRecording();
+			}
+		});
+	}, [context.recording, controls]);
 	const {
 		recording,
 		restarting,

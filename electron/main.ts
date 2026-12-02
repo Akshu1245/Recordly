@@ -17,6 +17,7 @@ import {
 } from "electron";
 import { hasCompletedOnboarding } from "../src/shared/onboarding";
 import { activateFromDesktopIcon } from "./appActivation";
+import { startAgentControlServer } from "./agentControl";
 import { createAppLinkRelay, findActivationLink, shouldForwardPlainLaunch } from "./appLinkRelay";
 import { initializeInstanceSession, RECORDINGS_DIR } from "./appPaths";
 import { readAppSetting, writeAppSetting } from "./appSettingsStore";
@@ -1506,6 +1507,20 @@ app.whenReady().then(async () => {
 		authCallbacks.flowStorageHooks,
 	);
 	startupWindowsReady = true;
+	startAgentControlServer({
+		isRecording: () => desktopRecordingActive,
+		getSelectedSourceName: () => selectedSourceName,
+		requestStart: () => {
+			if (desktopRecordingActive) return false;
+			for (const win of BrowserWindow.getAllWindows()) {
+				if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
+					win.webContents.send("agent-start-recording");
+				}
+			}
+			return true;
+		},
+		requestStop: requestStopRecording,
+	});
 	if (process.platform !== "darwin") {
 		void appLinks.listen(bringAppForward);
 		app.on("browser-window-focus", () => void appLinks.markFocused());

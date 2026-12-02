@@ -751,6 +751,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		ipcRenderer.on("stop-recording-from-tray", listener);
 		return () => ipcRenderer.removeListener("stop-recording-from-tray", listener);
 	},
+	onAgentStartRecording: (callback: () => void) => {
+		const listener = () => callback();
+		ipcRenderer.on("agent-start-recording", listener);
+		return () => ipcRenderer.removeListener("agent-start-recording", listener);
+	},
 	onRecordingStateChanged: (
 		callback: (state: { recording: boolean; sourceName: string }) => void,
 	) => {

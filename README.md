@@ -13,6 +13,14 @@ Language: EN | [简中](README.zh-CN.md)
 [Recordly](https://www.recordly.dev) is your **open-source screen recorder** and editor for **walkthroughs, demos, product videos**, and more. 
 **Accepting PRs.**
 
+### AI Agent & Rust CLI Control (`rust-cli/`)
+This fork integrates a local HTTP Agent Control Server (`electron/agentControl.ts`, `127.0.0.1:47821`) and a native **Rust CLI** (`rust-cli/target/release/recordly-cli.exe`) directly into Recordly, so both **manual GUI users** and **AI agents** can control recordings:
+```powershell
+cargo build --release --manifest-path rust-cli/Cargo.toml
+.\rust-cli\target\release\recordly-cli.exe status
+.\rust-cli\target\release\recordly-cli.exe demo --duration 15 --cmd "start http://127.0.0.1:8765" --launch
+```
+
 <img width="1280" height="720" alt="MP4 to GIF export (4)" src="https://github.com/user-attachments/assets/e6d68606-5fc0-4f70-99cd-7521982dc13b" />
 
 
