@@ -1520,6 +1520,26 @@ app.whenReady().then(async () => {
 			return true;
 		},
 		requestStop: requestStopRecording,
+		addZoomRegion: (payload) => {
+			let sent = false;
+			for (const win of BrowserWindow.getAllWindows()) {
+				if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
+					win.webContents.send("agent-add-zoom", payload);
+					sent = true;
+				}
+			}
+			return sent;
+		},
+		updateZoomFocus: (payload) => {
+			let sent = false;
+			for (const win of BrowserWindow.getAllWindows()) {
+				if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
+					win.webContents.send("agent-update-zoom-focus", payload);
+					sent = true;
+				}
+			}
+			return sent;
+		},
 	});
 	if (process.platform !== "darwin") {
 		void appLinks.listen(bringAppForward);

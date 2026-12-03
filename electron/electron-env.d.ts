@@ -732,6 +732,24 @@ interface Window {
 		}>;
 		onStopRecordingFromTray: (callback: () => void) => () => void;
 		onAgentStartRecording?: (callback: () => void) => () => void;
+		onAgentAddZoom?: (
+			callback: (payload: {
+				startMs: number;
+				endMs: number;
+				depth?: 1 | 2 | 3 | 4 | 5 | 6;
+				cx?: number;
+				cy?: number;
+				mode?: "auto" | "manual";
+			}) => void,
+		) => () => void;
+		onAgentUpdateZoomFocus?: (
+			callback: (payload: {
+				id?: string;
+				cx: number;
+				cy: number;
+				depth?: 1 | 2 | 3 | 4 | 5 | 6;
+			}) => void,
+		) => () => void;
 		onRecordingStateChanged: (
 			callback: (state: { recording: boolean; sourceName: string }) => void,
 		) => () => void;

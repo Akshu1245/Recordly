@@ -1,5 +1,5 @@
 import type { Span } from "dnd-timeline";
-import { type Dispatch, type MutableRefObject, type SetStateAction, useCallback } from "react";
+import { type Dispatch, type MutableRefObject, type SetStateAction, useCallback, useEffect } from "react";
 import {
 	clampFocusToDepth,
 	DEFAULT_AUTO_ZOOM_DEPTH,
@@ -174,6 +174,49 @@ export function useZoomRegionCommands({
 	const handleClearZooms = useCallback(() => {
 		setZoomRegions((current) => (current.length > 0 ? [] : current));
 	}, [setZoomRegions]);
+
+	useEffect(() => {
+		const offAdd = window.electronAPI?.onAgentAddZoom?.((payload) => {
+			const id = `zoom-${nextZoomIdRef.current++}`;
+			const depth = payload.depth ?? DEFAULT_ZOOM_DEPTH;
+			const rawFocus = {
+				cx: typeof payload.cx === "number" ? payload.cx : 0.5,
+				cy: typeof payload.cy === "number" ? payload.cy : 0.5,
+			};
+			const newRegion: ZoomRegion = {
+				id,
+				startMs: Math.round(payload.startMs),
+				endMs: Math.round(payload.endMs),
+				depth,
+				focus: clampFocusToDepth(rawFocus, depth),
+				focusSpace: "viewport",
+				mode: payload.mode ?? "auto",
+			};
+			setZoomRegions((current) => [...current, newRegion]);
+			setSelectedZoomId(id);
+			setActiveEffectSection("zoom");
+		});
+		const offFocus = window.electronAPI?.onAgentUpdateZoomFocus?.((payload) => {
+			setZoomRegions((current) => {
+				const targetId = payload.id ?? selectedZoomId ?? current[current.length - 1]?.id;
+				if (!targetId) return current;
+				return current.map((region) => {
+					if (region.id !== targetId) return region;
+					const nextDepth = payload.depth ?? region.depth;
+					return {
+						...region,
+						depth: nextDepth,
+						focus: clampFocusToDepth({ cx: payload.cx, cy: payload.cy }, nextDepth),
+						focusSpace: "viewport",
+					};
+				});
+			});
+		});
+		return () => {
+			offAdd?.();
+			offFocus?.();
+		};
+	}, [nextZoomIdRef, selectedZoomId, setActiveEffectSection, setSelectedZoomId, setZoomRegions]);
 
 	return {
 		handleSelectZoom,

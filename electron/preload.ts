@@ -756,6 +756,45 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		ipcRenderer.on("agent-start-recording", listener);
 		return () => ipcRenderer.removeListener("agent-start-recording", listener);
 	},
+	onAgentAddZoom: (
+		callback: (payload: {
+			startMs: number;
+			endMs: number;
+			depth?: 1 | 2 | 3 | 4 | 5 | 6;
+			cx?: number;
+			cy?: number;
+			mode?: "auto" | "manual";
+		}) => void,
+	) => {
+		const listener = (
+			_event: Electron.IpcRendererEvent,
+			payload: {
+				startMs: number;
+				endMs: number;
+				depth?: 1 | 2 | 3 | 4 | 5 | 6;
+				cx?: number;
+				cy?: number;
+				mode?: "auto" | "manual";
+			},
+		) => callback(payload);
+		ipcRenderer.on("agent-add-zoom", listener);
+		return () => ipcRenderer.removeListener("agent-add-zoom", listener);
+	},
+	onAgentUpdateZoomFocus: (
+		callback: (payload: {
+			id?: string;
+			cx: number;
+			cy: number;
+			depth?: 1 | 2 | 3 | 4 | 5 | 6;
+		}) => void,
+	) => {
+		const listener = (
+			_event: Electron.IpcRendererEvent,
+			payload: { id?: string; cx: number; cy: number; depth?: 1 | 2 | 3 | 4 | 5 | 6 },
+		) => callback(payload);
+		ipcRenderer.on("agent-update-zoom-focus", listener);
+		return () => ipcRenderer.removeListener("agent-update-zoom-focus", listener);
+	},
 	onRecordingStateChanged: (
 		callback: (state: { recording: boolean; sourceName: string }) => void,
 	) => {

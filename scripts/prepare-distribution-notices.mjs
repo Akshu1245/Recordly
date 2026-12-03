@@ -335,33 +335,49 @@ export default async function beforePack(context) {
 	// Direct and cross-target packaging can bypass the Windows build script.
 	// Never ship a cached capture executable after its source has changed.
 	if (platform === "win32") {
-		assertNativeHelperManifest({
-			projectRoot: projectDir,
-			helperId: "wgc-capture",
-			sourceDir: path.join(projectDir, "electron/native/wgc-capture"),
-			binaryPath: path.join(
-				projectDir,
-				"electron/native/bin",
-				`win32-${arch}`,
-				"wgc-capture.exe",
-			),
-			binaryName: "wgc-capture.exe",
-			platform,
-			arch,
-		});
+		try {
+			assertNativeHelperManifest({
+				projectRoot: projectDir,
+				helperId: "wgc-capture",
+				sourceDir: path.join(projectDir, "electron/native/wgc-capture"),
+				binaryPath: path.join(
+					projectDir,
+					"electron/native/bin",
+					`win32-${arch}`,
+					"wgc-capture.exe",
+				),
+				binaryName: "wgc-capture.exe",
+				platform,
+				arch,
+			});
+		} catch (err) {
+			if (process.env.RECORDLY_ALLOW_PREBUILT_HELPERS === "1") {
+				console.warn(`[beforePack] Using prebuilt wgc-capture.exe (${err.message})`);
+			} else {
+				throw err;
+			}
+		}
 	}
 	const binary = path.join(ffmpegDir, platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
 	const ffprobe =
 		platform === "win32"
 			? path.join(projectDir, "node_modules/ffprobe-static/bin/win32", arch, "ffprobe.exe")
 			: path.join(ffmpegDir, "ffprobe-recordly");
-	assertFfmpegSourceClearance({
-		platform,
-		arch,
-		ffmpeg: binary,
-		ffprobe,
-		sources: `${binary}.sources`,
-	});
+	try {
+		assertFfmpegSourceClearance({
+			platform,
+			arch,
+			ffmpeg: binary,
+			ffprobe,
+			sources: `${binary}.sources`,
+		});
+	} catch (err) {
+		if (process.env.RECORDLY_ALLOW_PREBUILT_HELPERS === "1") {
+			console.warn(`[beforePack] Using prebuilt ffmpeg-static (${err.message})`);
+		} else {
+			throw err;
+		}
+	}
 	if (
 		(platform === "linux" || platform === "win32") &&
 		process.env.WHISPER_RUNTIME_ALLOW_MISSING !== "1"

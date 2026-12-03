@@ -152,6 +152,50 @@ fn main() {
             })
         }
         "stop" => http_request("127.0.0.1", port, "POST", "/api/stop", Some("{}")).map(|(_, b)| println!("{b}")),
+        "zoom" => {
+            let start_ms: u64 = flag_val(&args, "--start-ms").and_then(|s| s.parse().ok()).unwrap_or(0);
+            let end_ms: u64 = flag_val(&args, "--end-ms").and_then(|s| s.parse().ok()).unwrap_or(start_ms + 3000);
+            let depth: u8 = flag_val(&args, "--depth").and_then(|s| s.parse().ok()).unwrap_or(2);
+            let cx: f64 = flag_val(&args, "--cx").and_then(|s| s.parse().ok()).unwrap_or(0.5);
+            let cy: f64 = flag_val(&args, "--cy").and_then(|s| s.parse().ok()).unwrap_or(0.5);
+            let mode = flag_val(&args, "--mode").unwrap_or_else(|| "auto".to_string());
+            let payload = serde_json::json!({
+                "startMs": start_ms, "endMs": end_ms, "depth": depth, "cx": cx, "cy": cy, "mode": mode
+            })
+            .to_string();
+            http_request("127.0.0.1", port, "POST", "/api/zoom", Some(&payload)).map(|(_, b)| println!("{b}"))
+        }
+        "focus" => {
+            let cx: f64 = flag_val(&args, "--cx").and_then(|s| s.parse().ok()).unwrap_or(0.5);
+            let cy: f64 = flag_val(&args, "--cy").and_then(|s| s.parse().ok()).unwrap_or(0.5);
+            let mut obj = serde_json::Map::new();
+            obj.insert("cx".into(), serde_json::json!(cx));
+            obj.insert("cy".into(), serde_json::json!(cy));
+            if let Some(id) = flag_val(&args, "--id") {
+                obj.insert("id".into(), serde_json::json!(id));
+            }
+            if let Some(d) = flag_val(&args, "--depth").and_then(|s| s.parse::<u8>().ok()) {
+                obj.insert("depth".into(), serde_json::json!(d));
+            }
+            let payload = serde_json::Value::Object(obj).to_string();
+            http_request("127.0.0.1", port, "POST", "/api/focus", Some(&payload)).map(|(_, b)| println!("{b}"))
+        }
+        "storyboard" => {
+            let sb_res = args
+                .get(2)
+                .cloned()
+                .or_else(|| flag_val(&args, "--file"))
+                .ok_or_else(|| "usage: recordly-cli storyboard <file.json> [--out demo.mp4]".to_string());
+            sb_res.and_then(|sb| {
+                let mut obj = serde_json::Map::new();
+                obj.insert("storyboardPath".into(), serde_json::json!(sb));
+                if let Some(out) = flag_val(&args, "--out") {
+                    obj.insert("outPath".into(), serde_json::json!(out));
+                }
+                let payload = serde_json::Value::Object(obj).to_string();
+                http_request("127.0.0.1", port, "POST", "/api/storyboard", Some(&payload)).map(|(_, b)| println!("{b}"))
+            })
+        }
         "demo" => {
             let dur = flag_val(&args, "--duration").and_then(|s| s.parse::<u64>().ok()).unwrap_or(10);
             let shell_cmd = flag_val(&args, "--cmd");
@@ -164,6 +208,9 @@ fn main() {
                         status | sources | recordings\n  \
                         start [--duration SEC] [--launch]\n  \
                         stop\n  \
+                        zoom --start-ms MS --end-ms MS [--depth 1..6] [--cx 0.5] [--cy 0.5]\n  \
+                        focus --cx X --cy Y [--id ID] [--depth 1..6]\n  \
+                        storyboard <file.json> [--out demo.mp4]\n  \
                         demo [--duration SEC] [--cmd CMD] [--launch]");
             Ok(())
         }
